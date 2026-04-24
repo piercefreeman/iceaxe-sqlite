@@ -1,10 +1,14 @@
-# iceaxe
+# iceaxe-sqlite
 
-![Iceaxe Logo](https://raw.githubusercontent.com/piercefreeman/iceaxe/main/media/header.png)
+![Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fpiercefreeman%2Ficeaxe-sqlite%2Frefs%2Fheads%2Fmain%2Fpyproject.toml) [![Test status](https://github.com/piercefreeman/iceaxe-sqlite/actions/workflows/test.yml/badge.svg)](https://github.com/piercefreeman/iceaxe-sqlite/actions)
 
-![Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fpiercefreeman%2Ficeaxe%2Frefs%2Fheads%2Fmain%2Fpyproject.toml) [![Test status](https://github.com/piercefreeman/iceaxe/actions/workflows/test.yml/badge.svg)](https://github.com/piercefreeman/iceaxe/actions)
+`iceaxe-sqlite` is a SQLite-focused rewrite of the original [iceaxe](https://github.com/piercefreeman/iceaxe), which is built around Postgres. The model, query, and data-access conventions from Iceaxe are still extremely effective, so this project keeps those patterns while retargeting them to SQLite.
 
-A modern, fast ORM for Python. We have the following goals:
+That split is intentional. Rather than chasing a backend-agnostic API like Peewee or SQLAlchemy, `iceaxe-sqlite` stays opinionated about the datastore underneath it. The goal is for the ORM surface area to match SQLite itself, so the abstractions stay simple, predictable, and honest about what the database can do.
+
+If you already like the way Iceaxe models tables and fetches data, this package gives you those same conventions in a form designed specifically for SQLite.
+
+A modern, fast SQLite ORM for Python. We have the following goals:
 
 - 🏎️ **Performance**: We want to exceed or match the fastest ORMs in Python and stay close to raw SQLite query performance.
 - 📝 **Typehinting**: Everything should be typehinted with expected types. Declare your data as you
@@ -14,14 +18,14 @@ expect in Python and it should bidirectionally sync to the database.
 vanilla SELECT/INSERT/UPDATEs. These should be natively supported by your ORM. If you're writing _really_
 complex queries, these are better done by hand so you can see exactly what SQL will be run.
 
-Iceaxe is used in production at several companies. It's also an independent project. It's compatible with the [Mountaineer](https://github.com/piercefreeman/mountaineer) ecosystem, but you can use it in whatever
+The original Iceaxe conventions are used in production at several companies. `iceaxe-sqlite` is an independent project. It's compatible with the [Mountaineer](https://github.com/piercefreeman/mountaineer) ecosystem, but you can use it in whatever
 project and web framework you're using.
 
 For comprehensive documentation, visit [https://iceaxe.sh](https://iceaxe.sh).
 
 ## Installation
 
-If you're using poetry to manage your dependencies:
+Install with `uv`:
 
 ```bash
 uv add iceaxe
