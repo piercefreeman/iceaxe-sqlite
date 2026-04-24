@@ -811,6 +811,7 @@ class DBConnection:
         *,
         models: list[Type[TableBase]] | None = None,
         message: str | None = None,
+        no_files: bool = False,
     ) -> None:
         """
         Automatically generate and apply migrations to sync the database schema
@@ -821,6 +822,7 @@ class DBConnection:
         1. Generate a new migration file if schema changes are detected
         2. Apply all pending migrations (including any just generated)
         3. Track the active revision in the migration_info table
+        4. Optionally skip writing new migration files and apply the schema diff directly
 
         ```python {{sticky: True}}
         # Sync all registered models
@@ -831,6 +833,9 @@ class DBConnection:
 
         # Include a message in the generated migration
         await conn.magic_migrate("my_project", message="Add user preferences table")
+
+        # Sync the live database without writing migration files to disk
+        await conn.magic_migrate("my_project", no_files=True)
         ```
 
         :param package: The Python package name containing the migrations folder.
@@ -839,6 +844,9 @@ class DBConnection:
             registered via the DBModelMetaclass registry.
         :param message: Optional message to include in the generated migration file.
             Helps with describing changes and searching for past migration logic.
+        :param no_files: If True, do not write a new migration file. Any existing
+            pending migrations on disk are still applied first, then any remaining
+            schema diff is applied directly to the current database.
 
         """
         from iceaxe_sqlite.io import resolve_package_path
@@ -858,49 +866,68 @@ class DBConnection:
         # 2. Setup migrations path
         package_path = resolve_package_path(package)
         migrations_path = package_path / "migrations"
-        migrations_path.mkdir(exist_ok=True)
-        if not (migrations_path / "__init__.py").exists():
-            (migrations_path / "__init__.py").touch()
 
         # 3. Initialize migrator
         migrator = Migrator(self)
         await migrator.init_db()
         current_revision = await migrator.get_active_revision()
 
-        # 4. Check for existing pending migrations
-        migration_revisions = fetch_migrations(migrations_path)
-        has_pending = any(
-            m.down_revision == current_revision for m in migration_revisions
-        )
+        if not no_files:
+            migrations_path.mkdir(exist_ok=True)
+            if not (migrations_path / "__init__.py").exists():
+                (migrations_path / "__init__.py").touch()
 
-        # 5. Generate new migration if no pending ones exist
-        if not has_pending:
-            db_serializer = DatabaseSerializer()
-            db_objects = []
-            async for values in db_serializer.get_objects(self):
-                db_objects.append(values)
-
-            migration_generator = MigrationGenerator()
-            up_objects = list(migration_generator.serializer.delegate(models))
-
-            migration_code, revision = await migration_generator.new_migration(
-                db_objects,
-                up_objects,
-                down_revision=current_revision,
-                user_message=message,
+            # 4. Check for existing pending migrations
+            migration_revisions = fetch_migrations(migrations_path)
+            has_pending = any(
+                m.down_revision == current_revision for m in migration_revisions
             )
 
-            # Only write if there are actual changes (up method has more than just pass)
-            if _migration_has_changes(migration_code):
-                migration_file_path = migrations_path / f"rev_{revision}.py"
-                migration_file_path.write_text(migration_code)
-                # Reload migrations to include the new one
-                migration_revisions = fetch_migrations(migrations_path)
+            # 5. Generate new migration if no pending ones exist
+            if not has_pending:
+                db_serializer = DatabaseSerializer()
+                db_objects = []
+                async for values in db_serializer.get_objects(self):
+                    db_objects.append(values)
 
-        # 6. Apply pending migrations
-        migration_revisions = sort_migrations(migration_revisions)
+                migration_generator = MigrationGenerator()
+                up_objects = list(migration_generator.serializer.delegate(models))
 
-        # Find starting point
+                migration_code, revision = await migration_generator.new_migration(
+                    db_objects,
+                    up_objects,
+                    down_revision=current_revision,
+                    user_message=message,
+                )
+
+                # Only write if there are actual changes (up method has more than just pass)
+                if _migration_has_changes(migration_code):
+                    migration_file_path = migrations_path / f"rev_{revision}.py"
+                    migration_file_path.write_text(migration_code)
+                    # Reload migrations to include the new one
+                    migration_revisions = fetch_migrations(migrations_path)
+
+            # 6. Apply pending migrations
+            migration_revisions = sort_migrations(migration_revisions)
+
+            # Find starting point
+            next_migration_index = None
+            for i, revision in enumerate(migration_revisions):
+                if revision.down_revision == current_revision:
+                    next_migration_index = i
+                    break
+
+            if next_migration_index is not None:
+                for migration in migration_revisions[next_migration_index:]:
+                    await migration._handle_up(self)
+
+            return
+
+        # 4. Apply any existing pending migrations before calculating the live diff.
+        migration_revisions = []
+        if migrations_path.exists():
+            migration_revisions = sort_migrations(fetch_migrations(migrations_path))
+
         next_migration_index = None
         for i, revision in enumerate(migration_revisions):
             if revision.down_revision == current_revision:
@@ -910,6 +937,31 @@ class DBConnection:
         if next_migration_index is not None:
             for migration in migration_revisions[next_migration_index:]:
                 await migration._handle_up(self)
+
+        # 5. Compute the remaining schema diff and apply it directly.
+        db_serializer = DatabaseSerializer()
+        db_objects = []
+        async for values in db_serializer.get_objects(self):
+            db_objects.append(values)
+
+        migration_generator = MigrationGenerator()
+        up_objects = list(migration_generator.serializer.delegate(models))
+        serializer = migration_generator.serializer
+
+        previous_objects = [obj for obj, _ in db_objects]
+        next_objects = [obj for obj, _ in up_objects]
+
+        # We intentionally do not advance migration_info here because there is
+        # no corresponding on-disk revision for this direct schema diff.
+        async with self.transaction():
+            await serializer.build_actions(
+                migrator.actor,
+                previous_objects,
+                serializer.order_db_objects(db_objects),
+                next_objects,
+                serializer.order_db_objects(up_objects),
+            )
+            await migrator.actor.finalize()
 
     def _aggregate_models_by_table(self, objects: Sequence[TableBase]):
         """
