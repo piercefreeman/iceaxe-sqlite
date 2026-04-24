@@ -23,7 +23,7 @@ jobs:
           enable-cache: false
           python-version: ${{ matrix.python-version }}
       - name: Run tests
-        run: uv run pytest -v --continue-on-collection-errors
+        run: uv run pytest -v --continue-on-collection-errors iceaxe_sqlite/__tests__
         env:
           ICEAXE_LOG_LEVEL: DEBUG
 
@@ -65,7 +65,7 @@ jobs:
         run: >
           uv run
           --with ${{ matrix.package }}${{ matrix.specifier }}
-          pytest -v --continue-on-collection-errors
+          pytest -v --continue-on-collection-errors iceaxe_sqlite/__tests__
         env:
           ICEAXE_LOG_LEVEL: DEBUG
 
@@ -104,7 +104,7 @@ jobs:
       - name: Clean build artifacts
         run: |
           rm -rf build/
-          rm -rf iceaxe/*.so
+          rm -rf iceaxe_sqlite/*.so
           rm -rf *.egg-info/
           find . -type f -name "*.so" -delete
           find . -type f -name "*.o" -delete
@@ -150,7 +150,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/iceaxe
+      url: https://pypi.org/p/iceaxe-sqlite
     permissions:
       id-token: write
     steps:

@@ -190,7 +190,7 @@ wheels = [
 ]
 
 [[package]]
-name = "iceaxe"
+name = "iceaxe_sqlite"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

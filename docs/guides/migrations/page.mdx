@@ -19,8 +19,8 @@ For a real project, you'll want to grab these values from environment variables.
 import asyncio
 from click import command, option
 
-from iceaxe import DBConnection, connect
-from iceaxe.migrations.cli import handle_generate, handle_apply, handle_rollback
+from iceaxe_sqlite import DBConnection, connect
+from iceaxe_sqlite.migrations.cli import handle_generate, handle_apply, handle_rollback
 
 from myproject import models # noqa: F401
 
@@ -80,7 +80,7 @@ We want to add an age to each user record, so we modify our TableBase schema
 to include this new field.
 
 ```python
-from iceaxe import TableBase, Field
+from iceaxe_sqlite import TableBase, Field
 
 class Employee(TableBase):
     id: int | None = Field(primary_key=True, default=None)
@@ -105,9 +105,9 @@ New migration added: rev_1729278706.py
 It places the following file in your `myprojects/migrations` directory:
 
 ```python
-from iceaxe.migrations.migrator import Migrator
-from iceaxe.migrations.migration import MigrationRevisionBase
-from iceaxe.schemas.actions import ColumnType
+from iceaxe_sqlite.migrations.migrator import Migrator
+from iceaxe_sqlite.migrations.migration import MigrationRevisionBase
+from iceaxe_sqlite.schemas.actions import ColumnType
 
 class MigrationRevision(MigrationRevisionBase):
     """

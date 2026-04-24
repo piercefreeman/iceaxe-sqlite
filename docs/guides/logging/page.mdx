@@ -18,9 +18,9 @@ ICEAXE_LOG_LEVEL=DEBUG uv run runserver > debug.log
 
 Each entry in the log will be a JSON formatted, single-lined
 payload with the timestamp and the logged sql message (or whatever other
-message is logged by the iceaxe library). These JSON logs allow for
+message is logged by the iceaxe-sqlite library). These JSON logs allow for
 easier machine parsing and analysis of query performance.
 
 ```bash
-{"level": "DEBUG", "name": "iceaxe", "timestamp": "2021-10-14 15:00:00,000", "message": "SELECT * FROM users WHERE id = 1"}
+{"level": "DEBUG", "name": "iceaxe_sqlite.logging", "timestamp": "2021-10-14 15:00:00,000", "message": "SELECT * FROM users WHERE id = 1"}
 ```

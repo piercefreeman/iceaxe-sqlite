@@ -6,7 +6,7 @@ consider the following table definition to show how we can interact with
 different types of data:
 
 ```python
-from iceaxe import DBConnection, select, TableBase, Field
+from iceaxe_sqlite import DBConnection, select, TableBase, Field
 
 class Employee(TableBase):
     id: int = Field(primary_key=True)
@@ -111,7 +111,7 @@ By default, conditions are combined with an `AND` operator. If you want to combi
 operator, you can use the `or_` function. For example, if you want to get all employees that are either 28 or 36 years old:
 
 ```python
-from iceaxe import and_, or_
+from iceaxe_sqlite import and_, or_
 
 query = select(Employee).where(or_(Employee.age == 28, Employee.age == 36))
 
@@ -180,7 +180,7 @@ equality filters like the example above. But it's often easier to use the `in_` 
 filter data based on a list of values:
 
 ```python
-from iceaxe import column
+from iceaxe_sqlite import column
 
 query = select(Employee).where(column(Employee.age).in_([28, 36]))
 
@@ -214,7 +214,7 @@ interesting, let's add a bit more data with some overlapping values:
 Let's get the average age of all employees:
 
 ```python
-from iceaxe import func
+from iceaxe_sqlite import func
 
 query = select(func.avg(Employee.age))
 
@@ -255,7 +255,7 @@ method of a selection query will override any other dynamic query building and
 just pass your SQL directly to the database engine.
 
 ```python
-from iceaxe import sql
+from iceaxe_sqlite import sql
 
 query = select(Employee).text(
     f"""
@@ -307,7 +307,7 @@ If you have more complicated selection logic that doesn't directly reference tab
 we also support aliasing values to directly extract them from the query.
 
 ```python
-from iceaxe import alias, func
+from iceaxe_sqlite import alias, func
 
 # Simple count with alias
 query = select((alias("age_int", int))).text(

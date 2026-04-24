@@ -9,7 +9,7 @@ SHELL := /bin/bash
 
 # Global variables
 ICEAXE := ./
-ICEAXE_NAME := iceaxe
+ICEAXE_NAME := iceaxe_sqlite
 
 # Ignore these directories in the local filesystem if they exist
 .PHONY: lint test
@@ -48,7 +48,7 @@ lint-validation-iceaxe:
 # Tests
 test-iceaxe:
 	@set -e; \
-	$(call test-common,$(ICEAXE),$(MOUNTAINEER_PLUGINS_NAME))
+	$(call test-common,$(ICEAXE),$(ICEAXE_NAME))
 
 #
 # Common helper functions

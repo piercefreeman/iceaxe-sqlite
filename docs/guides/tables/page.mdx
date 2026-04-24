@@ -5,7 +5,7 @@ type by attaching a Python typehint to the class attributes. You can further con
 these columns by customizing a `Field`.
 
 ```python
-from iceaxe import TableBase, Field, SQLiteDateTime, DBConnection, connect
+from iceaxe_sqlite import TableBase, Field, SQLiteDateTime, DBConnection, connect
 
 class Employee(TableBase):
     id: int | None = Field(primary_key=True, default=None)
@@ -19,7 +19,7 @@ issue the instructions to create the table. You can manually write this SQL or r
 on our harness to generate it for you.
 
 ```python
-from iceaxe.schemas.cli import create_all
+from iceaxe_sqlite.schemas.cli import create_all
 
 conn = DBConnection(
     await connect("app.db")
@@ -79,7 +79,7 @@ To use one example, let's say that you want to validate that the age is
 at least 16. Add a new field validator for that particular field:
 
 ```python
-from iceaxe import TableBase, Field
+from iceaxe_sqlite import TableBase, Field
 from pydantic import field_validator
 
 class Employee(TableBase):

@@ -11,7 +11,7 @@ key of Employees should link back to the office. This is a one-to-many relations
 since one office can have many employees.
 
 ```python
-from iceaxe import TableBase, Field
+from iceaxe_sqlite import TableBase, Field
 
 class Office(TableBase):
     id: int = Field(primary_key=True)
@@ -44,7 +44,7 @@ executes one efficient SQL query to get both objects. The resulting objects
 in Python are typehinted as you expect.
 
 ```python
-from iceaxe import select
+from iceaxe_sqlite import select
 
 query = select((Employee, Office)).join(
     Office,
@@ -70,7 +70,7 @@ this relationship table can have additional fields - there's nothing unique
 to it being a many-to-many relationship - but in this case we'll keep it simple.
 
 ```python
-from iceaxe import TableBase, Field
+from iceaxe_sqlite import TableBase, Field
 
 class Person(TableBase):
     id: int = Field(primary_key=True)
@@ -284,7 +284,7 @@ we support foreign keys and joins directly in the query. If you want to
 implement something similar at the class level, it's pretty easy to do so:
 
 ```python
-from iceaxe import TableBase, Field, select
+from iceaxe_sqlite import TableBase, Field, select
 
 class Parent(TableBase):
     id: int = Field(primary_key=True)

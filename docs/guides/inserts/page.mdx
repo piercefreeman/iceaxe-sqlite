@@ -15,7 +15,7 @@ Let's consider this table schema. You'll have an simple `employee` table with a
 bit of metadata about each employee.
 
 ```python
-from iceaxe import DBConnection, select, TableBase, Field
+from iceaxe_sqlite import DBConnection, select, TableBase, Field
 
 class Employee(TableBase):
     id: int | None = Field(primary_key=True, default=None)
@@ -62,7 +62,7 @@ so we can write them out when requested. When you're ready to save your changes 
 database, you can call the `update` method and pass it your instance.
 
 ```python
-from iceaxe import select
+from iceaxe_sqlite import select
 
 query = select(Employee).where(Employee.name == "Marcus Holloway")
 results = await conn.exec(query)
@@ -97,7 +97,7 @@ Let's say we want to add some employees to our database, but we want to update t
 based on their name. We'll need to modify our table to add a unique constraint on the name field.
 
 ```python
-from iceaxe import UniqueConstraint
+from iceaxe_sqlite import UniqueConstraint
 
 class Employee(TableBase):
     id: int | None = Field(primary_key=True, default=None)
@@ -156,7 +156,7 @@ for this purpose. It's close in nature to a `select` query but lets you choose
 the type values to update.
 
 ```python
-from iceaxe import update
+from iceaxe_sqlite import update
 
 query = update(Employee).set(Employee.name, "Marcus Keller").where(Employee.name == "Marcus Holloway")
 

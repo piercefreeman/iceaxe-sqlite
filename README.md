@@ -8,7 +8,7 @@ That split is intentional. Rather than chasing a backend-agnostic API like Peewe
 
 If you already like the way Iceaxe models tables and fetches data, this package gives you those same conventions in a form designed specifically for SQLite.
 
-A modern, fast SQLite ORM for Python. We have the following goals:
+Goals are also similar:
 
 - 🏎️ **Performance**: We want to exceed or match the fastest ORMs in Python and stay close to raw SQLite query performance.
 - 📝 **Typehinting**: Everything should be typehinted with expected types. Declare your data as you
@@ -28,13 +28,13 @@ For comprehensive documentation, visit [https://iceaxe.sh](https://iceaxe.sh).
 Install with `uv`:
 
 ```bash
-uv add iceaxe
+uv add iceaxe-sqlite
 ```
 
 Otherwise install with pip:
 
 ```bash
-pip install iceaxe
+pip install iceaxe-sqlite
 ```
 
 ## Usage
@@ -42,7 +42,7 @@ pip install iceaxe
 Define your models as a `TableBase` subclass:
 
 ```python
-from iceaxe import TableBase
+from iceaxe_sqlite import TableBase
 
 class Person(TableBase):
     id: int
@@ -55,7 +55,7 @@ out of the box. We provide our own `Field` constructor that adds database-specif
 `id` field a primary key / auto-incrementing you can do:
 
 ```python
-from iceaxe import Field
+from iceaxe_sqlite import Field
 
 class Person(TableBase):
     id: int = Field(primary_key=True)
@@ -69,7 +69,7 @@ Databases are based on a few core primitives to insert data, update it, and fetc
 To do so you'll need a _database connection_. The `DBConnection` is the core class for all ORM actions against the database.
 
 ```python
-from iceaxe import DBConnection, connect
+from iceaxe_sqlite import DBConnection, connect
 
 conn = DBConnection(await connect("app.db"))
 ```
@@ -182,7 +182,7 @@ you can also just import select directly. This method takes the desired value pa
 and returns a list of the desired objects.
 
 ```python
-from iceaxe import select
+from iceaxe_sqlite import select
 
 query = select(Person).where(Person.name == "Blice", Person.age > 25)
 results = await conn.exec(query)
@@ -234,7 +234,7 @@ uv run pytest -m integration_tests
 
 Current benchmarking as of October 11 2024 is:
 
-|                   | raw SQLite | iceaxe | external overhead                             |   |
+|                   | raw SQLite | iceaxe-sqlite | external overhead                             |   |
 |-------------------|-------------|--------|-----------------------------------------------|---|
 | TableBase columns | 0.098s      | 0.093s |                                               |   |
 | TableBase full    | 0.164s      | 1.345s | 10%: dict construction | 90%: pydantic overhead |   |

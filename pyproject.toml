@@ -1,7 +1,7 @@
 [project]
-name = "iceaxe"
+name = "iceaxe_sqlite"
 version = "0.1.0"
-description = "A modern, fast ORM for Python."
+description = "A modern, fast SQLite ORM for Python."
 readme = "README.md"
 authors = [{ name = "Pierce Freeman", email = "pierce@freeman.vc" }]
 requires-python = ">=3.11"
@@ -29,11 +29,11 @@ requires = ["setuptools>=61", "cython>=3.0.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["iceaxe", "iceaxe.*"]
+include = ["iceaxe_sqlite", "iceaxe_sqlite.*"]
 
 [tool.cython-build]
-packages = ["iceaxe"]
-include = ["iceaxe/*.pyx"]
+packages = ["iceaxe_sqlite"]
+include = ["iceaxe_sqlite/*.pyx"]
 
 [tool.pyright]
 venvPath = "."
@@ -66,6 +66,8 @@ section-order = [
 combine-as-imports = true
 
 [tool.pytest.ini_options]
+testpaths = ["iceaxe_sqlite/__tests__"]
+asyncio_default_fixture_loop_scope = "function"
 markers = ["integration_tests: run longer-running integration tests"]
 # Default pytest runs shouldn't execute the integration tests
 addopts = "-m 'not integration_tests'"
