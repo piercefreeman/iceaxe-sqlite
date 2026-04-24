@@ -21,8 +21,6 @@ complex queries, these are better done by hand so you can see exactly what SQL w
 The original Iceaxe conventions are used in production at several companies. `iceaxe-sqlite` is an independent project. It's compatible with the [Mountaineer](https://github.com/piercefreeman/mountaineer) ecosystem, but you can use it in whatever
 project and web framework you're using.
 
-For comprehensive documentation, visit [https://iceaxe.sh](https://iceaxe.sh).
-
 ## Installation
 
 Install with `uv`:
@@ -234,13 +232,6 @@ We have basic benchmarking tests in the `__tests__/benchmarks` directory. To run
 ```bash
 uv run pytest -m integration_tests
 ```
-
-Current benchmarking as of October 11 2024 is:
-
-|                   | raw SQLite | iceaxe-sqlite | external overhead                             |   |
-|-------------------|-------------|--------|-----------------------------------------------|---|
-| TableBase columns | 0.098s      | 0.093s |                                               |   |
-| TableBase full    | 0.164s      | 1.345s | 10%: dict construction | 90%: pydantic overhead |   |
 
 ## Development
 
