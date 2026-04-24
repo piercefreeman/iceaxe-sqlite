@@ -95,6 +95,9 @@ For local development or side projects, you can use `magic_migrate` to automatic
 
 ```python
 await conn.magic_migrate("my_project")
+
+# Or apply the live schema diff without writing migration files to disk
+await conn.magic_migrate("my_project", no_files=True)
 ```
 
 This will:
@@ -102,7 +105,7 @@ This will:
 2. Generate a migration file if changes are detected
 3. Apply all pending migrations
 
-The migration files are written to your package's `migrations/` folder, giving you a history of schema changes.
+By default, migration files are written to your package's `migrations/` folder, giving you a history of schema changes. If you pass `no_files=True`, Iceaxe skips the file write and applies the schema diff directly to the current database.
 
 **Recommended workflow for production:**
 

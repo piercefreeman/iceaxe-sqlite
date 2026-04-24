@@ -2,6 +2,7 @@ import pytest
 
 from iceaxe_sqlite.base import DBModelMetaclass, TableBase
 from iceaxe_sqlite.field import Field
+from iceaxe_sqlite.migrations.cli import handle_generate
 from iceaxe_sqlite.queries import select
 from iceaxe_sqlite.session import DBConnection, _migration_has_changes
 
@@ -306,3 +307,119 @@ async def test_magic_migrate_applies_pending_migrations(
         """
     )
     assert len(result) == 1
+
+
+@pytest.mark.asyncio
+async def test_magic_migrate_no_files_applies_without_writing_files(
+    db_connection: DBConnection,
+    tmp_path,
+    clear_registry,
+    clear_all_database_objects,
+):
+    """Test that no_files applies schema changes without writing migrations."""
+    package_dir = tmp_path / "test_pkg"
+    package_dir.mkdir()
+    (package_dir / "__init__.py").touch()
+
+    class MagicCache(TableBase):
+        id: int | None = Field(default=None, primary_key=True)
+        key: str
+
+    from unittest.mock import patch
+
+    with patch("iceaxe_sqlite.io.resolve_package_path", return_value=package_dir):
+        await db_connection.magic_migrate(
+            "test_pkg",
+            models=[MagicCache],
+            no_files=True,
+        )
+
+    result = await db_connection.conn.fetch(
+        """
+        SELECT name AS table_name
+        FROM sqlite_master
+        WHERE type = 'table' AND name = 'magiccache'
+        """
+    )
+    assert len(result) == 1
+
+    migrations_dir = package_dir / "migrations"
+    assert not migrations_dir.exists()
+
+
+@pytest.mark.asyncio
+async def test_magic_migrate_no_files_applies_pending_and_live_diff(
+    db_connection: DBConnection,
+    tmp_path,
+    clear_registry,
+    clear_all_database_objects,
+):
+    """Test that no_files applies pending migrations and remaining live schema changes."""
+    package_dir = tmp_path / "test_pkg"
+    package_dir.mkdir()
+    (package_dir / "__init__.py").touch()
+
+    class MagicLogV1(TableBase):
+        table_name = "magiclog"
+
+        id: int = Field(primary_key=True)
+        message: str
+
+    class MagicLogV2(TableBase):
+        table_name = "magiclog"
+
+        id: int = Field(primary_key=True)
+        message: str
+        level: str | None = None
+
+    class MagicLogV3(TableBase):
+        table_name = "magiclog"
+
+        id: int = Field(primary_key=True)
+        message: str
+        level: str | None = None
+        source: str | None = None
+
+    from unittest.mock import patch
+
+    with patch("iceaxe_sqlite.io.resolve_package_path", return_value=package_dir):
+        await db_connection.magic_migrate("test_pkg", models=[MagicLogV1])
+
+    original_registry = DBModelMetaclass._registry.copy()
+    DBModelMetaclass._registry = [MagicLogV2]
+    try:
+        with (
+            patch(
+                "iceaxe_sqlite.migrations.cli.resolve_package_path",
+                return_value=package_dir,
+            ),
+            patch(
+                "iceaxe_sqlite.migrations.generator.time",
+                return_value=2_000_000_000,
+            ),
+        ):
+            await handle_generate("test_pkg", db_connection, message="Add log level")
+    finally:
+        DBModelMetaclass._registry = original_registry
+
+    migrations_dir = package_dir / "migrations"
+    assert len(list(migrations_dir.glob("rev_*.py"))) == 2
+
+    level_before = await db_connection.conn.fetch("PRAGMA table_info(magiclog)")
+    assert {row["name"] for row in level_before} == {"id", "message"}
+
+    with patch("iceaxe_sqlite.io.resolve_package_path", return_value=package_dir):
+        await db_connection.magic_migrate(
+            "test_pkg",
+            models=[MagicLogV3],
+            no_files=True,
+        )
+
+    final_columns = await db_connection.conn.fetch("PRAGMA table_info(magiclog)")
+    assert {row["name"] for row in final_columns} == {
+        "id",
+        "message",
+        "level",
+        "source",
+    }
+    assert len(list(migrations_dir.glob("rev_*.py"))) == 2
