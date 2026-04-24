@@ -1,0 +1,180 @@
+name: Library Tests and Release
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled]
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv and with python version ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v6.3.0
+        with:
+          enable-cache: false
+          python-version: ${{ matrix.python-version }}
+      - name: Run tests
+        run: uv run pytest -v --continue-on-collection-errors
+        env:
+          ICEAXE_LOG_LEVEL: DEBUG
+
+  pydantic-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.generate.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv with Python 3.12
+        uses: astral-sh/setup-uv@v6.3.0
+        with:
+          enable-cache: false
+          python-version: 3.12
+      - name: Generate Pydantic compatibility matrix
+        id: generate
+        run: |
+          {
+            echo 'matrix<<EOF'
+            uv run scripts/pydantic_version_matrix.py \
+              --fixed 2.10.6 2.11.0 2.12.5
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+  pydantic-compat:
+    needs: [pydantic-matrix]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.pydantic-matrix.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv with Python 3.12
+        uses: astral-sh/setup-uv@v6.3.0
+        with:
+          enable-cache: false
+          python-version: 3.12
+      - name: Run compatibility tests on Pydantic ${{ matrix.label }}
+        run: >
+          uv run
+          --with ${{ matrix.package }}${{ matrix.specifier }}
+          pytest -v --continue-on-collection-errors
+        env:
+          ICEAXE_LOG_LEVEL: DEBUG
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv with Python 3.13
+        uses: astral-sh/setup-uv@v6.3.0
+        with:
+          enable-cache: false
+          python-version: 3.13
+      - name: Run lint
+        run: make lint
+
+  full-build:
+    needs: [test, pydantic-compat, lint]
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'Full Build') || startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv with Python 3.13
+        uses: astral-sh/setup-uv@v6.3.0
+        with:
+          enable-cache: false
+          python-version: 3.13
+
+      - name: Update version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: uv run .github/scripts/update_version.py ${{ github.ref_name }}
+
+      - name: Clean build artifacts
+        run: |
+          rm -rf build/
+          rm -rf iceaxe/*.so
+          rm -rf *.egg-info/
+          find . -type f -name "*.so" -delete
+          find . -type f -name "*.o" -delete
+          find . -type f -name "*.c" -delete
+
+      - name: Set up QEMU
+        if: runner.os == 'Linux'
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Build SDist
+        if: matrix.os == 'ubuntu-latest'
+        run: uv build --sdist
+
+      - name: Build wheels
+        uses: pypa/cibuildwheel@v3.0.0
+        env:
+          CIBW_ARCHS_LINUX: x86_64 aarch64
+          CIBW_BUILD: cp311-* cp312-* cp313-*
+          CIBW_SKIP: "*-musllinux*"
+          CIBW_MANYLINUX_AARCH64_IMAGE: manylinux2014
+          CIBW_MANYLINUX_X86_64_IMAGE: manylinux2014
+          CIBW_ENVIRONMENT: "CFLAGS='-std=c99'"
+          CIBW_BEFORE_BUILD: |
+            rm -rf {project}/build/
+            rm -rf {project}/*.egg-info/
+            find {project} -type f -name "*.so" -delete
+            find {project} -type f -name "*.o" -delete
+            find {project} -type f -name "*.c" -delete
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}
+          path: |
+            dist/
+            wheelhouse/
+
+  release:
+    needs: [full-build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/iceaxe
+    permissions:
+      id-token: write
+    steps:
+      - name: Download Ubuntu build
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-ubuntu-latest
+          path: dist-raw/ubuntu
+
+      - name: Download macOS build
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-macos-latest
+          path: dist-raw/macos
+
+      - name: Prepare distribution files
+        run: |
+          mkdir -p dist
+          cp -r dist-raw/ubuntu/dist/* dist/ 2>/dev/null || true
+          cp -r dist-raw/ubuntu/wheelhouse/* dist/ 2>/dev/null || true
+          cp -r dist-raw/macos/dist/* dist/ 2>/dev/null || true
+          cp -r dist-raw/macos/wheelhouse/* dist/ 2>/dev/null || true
+          echo "Content of dist directory:"
+          ls -la dist/
+
+      - name: Publish package distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
