@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Generic, Self, Sequence, TypeVar
+from typing import Any, Generic, Self, Sequence, TypeVar, cast
 
 from iceaxe_sqlite.queries_str import QueryElementBase, QueryLiteral
 from iceaxe_sqlite.typing import is_column, is_comparison, is_comparison_group
@@ -215,7 +215,7 @@ class FieldComparison(Generic[T]):
                 # "None" values are not supported as query variables
                 value = QueryLiteral("NULL")
             elif self.comparison in (ComparisonType.IN, ComparisonType.NOT_IN):
-                values = list(self.right)
+                values = list(cast(Sequence[Any], self.right))
                 if not values:
                     if self.comparison == ComparisonType.IN:
                         return QueryLiteral("0 = 1"), variables

@@ -186,8 +186,9 @@ class AsyncSQLiteTransaction:
 class AsyncSQLiteConnection:
     """
     Minimal async wrapper around `sqlite3.Connection` that exposes the subset of
-    the async connection API Iceaxe uses internally: `fetch`, `fetchmany`,
-    `execute`, `executemany`, `transaction`, and `close`.
+    the async connection API Iceaxe uses internally: `fetch`, `fetchrow`,
+    `fetchval`, `fetchmany`, `execute`, `executemany`, `transaction`, and
+    `close`.
     """
 
     def __init__(self, raw_connection: sqlite3.Connection, dsn: str):
@@ -231,6 +232,17 @@ class AsyncSQLiteConnection:
     async def fetchrow(self, query: str, *args: Any) -> sqlite3.Row | None:
         rows = await self.fetch(query, *args)
         return rows[0] if rows else None
+
+    async def fetchval(
+        self,
+        query: str,
+        *args: Any,
+        column: int = 0,
+    ) -> Any | None:
+        row = await self.fetchrow(query, *args)
+        if row is None:
+            return None
+        return row[column]
 
     async def fetchmany(
         self,

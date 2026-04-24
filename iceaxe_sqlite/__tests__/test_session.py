@@ -1458,6 +1458,12 @@ async def test_get_dsn(db_connection: DBConnection):
 
 
 @pytest.mark.asyncio
+async def test_fetchval(db_connection: DBConnection):
+    result = await db_connection.conn.fetchval("SELECT 42")
+    assert result == 42
+
+
+@pytest.mark.asyncio
 async def test_nested_transactions(db_connection):
     """
     Test that nested transactions raise an error by default, but work with ensure=True.
