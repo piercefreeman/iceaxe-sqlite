@@ -170,8 +170,6 @@ pyrightconfig.json
 .profiles
 
 *.c
-setup.py
-
 ### macOS ###
 # General
 .DS_Store
